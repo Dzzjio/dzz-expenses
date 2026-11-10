@@ -115,7 +115,15 @@ function rangeLabel(
   if (preset === "month") return monthLabel(monthCursor);
   if (preset === "year") return String(yearCursor);
   if (preset === "all") return "All time";
+  if (customRangeError(from, to)) return "Custom range";
   return `${formatDate(from)} – ${formatDate(to)}`;
+}
+
+/** Why a custom From/To pair can't be used, or null when it's fine. */
+function customRangeError(from: string, to: string): string | null {
+  if (!from || !to) return "Pick both a start and an end date.";
+  if (from > to) return "The start date must be on or before the end date.";
+  return null;
 }
 
 type Period = { from: string; to: string; label: string; shortLabel: string };
@@ -231,6 +239,8 @@ function DashboardPage() {
     return { from: "0000-01-01", to: "9999-12-31" };
   }, [rangePreset, monthCursor, yearCursor, customFrom, customTo]);
 
+  const rangeError = rangePreset === "custom" ? customRangeError(customFrom, customTo) : null;
+
   function shiftRange(dir: -1 | 1) {
     if (rangePreset === "month") {
       setMonthCursor((c) => new Date(c.getFullYear(), c.getMonth() + dir, 1));
@@ -307,6 +317,10 @@ function DashboardPage() {
   const [exporting, setExporting] = useState(false);
 
   async function handleExport() {
+    if (rangeError) {
+      toast.error(rangeError);
+      return;
+    }
     if (filtered.length === 0) {
       toast.error(`No expenses in ${label}`);
       return;
@@ -460,6 +474,9 @@ function DashboardPage() {
                       <Input
                         type="date"
                         value={customFrom}
+                        max={customTo || undefined}
+                        aria-invalid={!!rangeError}
+                        aria-describedby={rangeError ? "range-error" : undefined}
                         onChange={(e) => setCustomFrom(e.target.value)}
                       />
                     </div>
@@ -468,6 +485,9 @@ function DashboardPage() {
                       <Input
                         type="date"
                         value={customTo}
+                        min={customFrom || undefined}
+                        aria-invalid={!!rangeError}
+                        aria-describedby={rangeError ? "range-error" : undefined}
                         onChange={(e) => setCustomTo(e.target.value)}
                       />
                     </div>
@@ -520,6 +540,11 @@ function DashboardPage() {
                   </Select>
                 </div>
               </div>
+              {rangeError && (
+                <p id="range-error" role="alert" className="mt-3 text-xs text-destructive">
+                  {rangeError}
+                </p>
+              )}
             </CardContent>
           </Card>
         </section>
@@ -639,7 +664,7 @@ function DashboardPage() {
                     {!isLoading && filtered.length === 0 && (
                       <tr>
                         <td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
-                          No expenses match your filters.
+                          {rangeError ?? "No expenses match your filters."}
                         </td>
                       </tr>
                     )}
@@ -693,7 +718,7 @@ function DashboardPage() {
                 )}
                 {!isLoading && filtered.length === 0 && (
                   <p className="py-6 text-center text-sm text-muted-foreground">
-                    No expenses match your filters.
+                    {rangeError ?? "No expenses match your filters."}
                   </p>
                 )}
                 {filtered.map((e) => (
