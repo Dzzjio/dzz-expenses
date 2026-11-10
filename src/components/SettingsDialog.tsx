@@ -35,6 +35,13 @@ const PREVIEWS: Record<ThemeId, React.ReactNode> = {
       <span className="h-4 w-3 rounded-sm bg-[oklch(0.85_0.06_262)]" />
     </div>
   ),
+  classic: (
+    <div className="flex h-10 w-16 shrink-0 items-end gap-1 rounded-[3px] border border-[oklch(0.47_0.02_252)] border-t-2 border-t-[oklch(0.72_0.12_300)] bg-[#2a2f35] p-1.5">
+      <span className="h-3 w-3 rounded-[2px] bg-[oklch(0.72_0.12_300)]" />
+      <span className="h-5 w-3 rounded-[2px] bg-[oklch(0.78_0.12_80)]" />
+      <span className="h-4 w-3 rounded-[2px] border-2 border-[oklch(0.72_0.12_300)]" />
+    </div>
+  ),
   grove: (
     <div className="relative flex h-10 w-16 shrink-0 items-end gap-1 overflow-hidden rounded-xl border border-[oklch(0.42_0.05_145)] bg-[oklch(0.2_0.035_155)] p-1.5">
       <span className="absolute right-2 top-1.5 h-1 w-1 rounded-full bg-[oklch(0.9_0.15_90)] shadow-[0_0_6px_2px_oklch(0.9_0.15_90/0.6)]" />

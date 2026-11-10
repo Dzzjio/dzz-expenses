@@ -5,6 +5,7 @@ import { useTheme, type ThemeId } from "@/lib/theme";
 const LOGOS: Record<ThemeId, string> = {
   arcade: "/coin.png",
   basic: "/basic.png",
+  classic: "/classic.png",
   grove: "/grov.png",
   medieval: "/med.png",
   pirate: "/pirate.png",

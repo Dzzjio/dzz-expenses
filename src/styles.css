@@ -1817,3 +1817,264 @@
     transform: rotateY(360deg);
   }
 }
+
+/*
+ * CLASSIC THEME  ▸ html[data-theme="classic"]
+ *
+ * An everyday skin: a quiet ledger after hours. Charcoal-slate page (#2A2F35),
+ * slightly lifted slate cards, and a deliberately small palette — a muted
+ * purple (primary), brass (labels/accents) and a brick
+ * red reserved for destructive actions. Calmer than the costume themes, but
+ * with more character than Basic: serif titles, small-caps labels, squared
+ * corners and a purple rule across the top of each card.
+ */
+:root[data-theme="classic"] {
+  --radius: 4px;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Sans", ui-monospace, monospace;
+  --font-display: "IBM Plex Serif", "Iowan Old Style", Georgia, serif;
+
+  --classic-purple: oklch(0.72 0.12 300);
+  --classic-purple-bright: oklch(0.8 0.11 300);
+  --classic-purple-deep: oklch(0.2 0.045 300); /* ink on purple */
+  --classic-brass: oklch(0.78 0.12 80);
+  --classic-brick: oklch(0.62 0.17 28);
+
+  --background: #2a2f35;
+  --foreground: oklch(0.93 0.008 250);
+  --card: oklch(0.345 0.014 252);
+  --card-foreground: oklch(0.93 0.008 250);
+  --popover: oklch(0.37 0.015 252);
+  --popover-foreground: oklch(0.93 0.008 250);
+  --primary: var(--classic-purple);
+  --primary-foreground: var(--classic-purple-deep);
+  --secondary: oklch(0.41 0.018 252);
+  --secondary-foreground: oklch(0.93 0.008 250);
+  --muted: oklch(0.39 0.015 252);
+  --muted-foreground: oklch(0.74 0.018 250);
+  --accent: oklch(0.43 0.05 300);
+  --accent-foreground: oklch(0.96 0.01 250);
+  --destructive: var(--classic-brick);
+  --destructive-foreground: oklch(0.98 0.005 30);
+  --border: oklch(0.47 0.02 252);
+  --input: oklch(0.55 0.025 252);
+  --ring: var(--classic-purple);
+
+  /* Charts stay inside the palette: purple, brass and tints of each */
+  --chart-1: var(--classic-purple);
+  --chart-2: var(--classic-brass);
+  --chart-3: oklch(0.58 0.12 300);
+  --chart-4: oklch(0.64 0.1 76);
+  --chart-5: oklch(0.86 0.06 300);
+
+  --sidebar: #2a2f35;
+  --sidebar-foreground: oklch(0.93 0.008 250);
+  --sidebar-primary: var(--classic-purple);
+  --sidebar-primary-foreground: var(--classic-purple-deep);
+  --sidebar-accent: oklch(0.41 0.018 252);
+  --sidebar-accent-foreground: oklch(0.93 0.008 250);
+  --sidebar-border: oklch(0.47 0.02 252);
+  --sidebar-ring: var(--classic-purple);
+
+  /* Neon accents collapse onto the three inks */
+  --neon-lime: var(--classic-purple-bright); /* primary hover */
+  --neon-cyan: oklch(0.93 0.008 250); /* foreground */
+  --neon-magenta: var(--classic-brick);
+  --neon-yellow: var(--classic-brass); /* labels */
+  --neon-violet: oklch(0.47 0.02 252); /* border */
+  --neon-orange: var(--classic-brass);
+
+  --arcade-ink: transparent;
+  --arcade-edge: oklch(0.47 0.02 252);
+  --arcade-grid: transparent;
+  --popover-shadow: 0 10px 24px oklch(0 0 0 / 0.45), 0 1px 3px oklch(0 0 0 / 0.4);
+}
+
+@layer base {
+  :root[data-theme="classic"] body {
+    background-image: none;
+  }
+  :root[data-theme="classic"] body::after {
+    display: none;
+  }
+  /* Page header sits on a purple rule */
+  :root[data-theme="classic"] header {
+    padding-bottom: 0.875rem;
+    border-bottom: 4px solid var(--classic-purple);
+  }
+  :root[data-theme="classic"] ::selection {
+    background: color-mix(in oklab, var(--classic-purple) 45%, transparent);
+    color: oklch(0.98 0.005 250);
+  }
+  :root[data-theme="classic"] * {
+    scrollbar-color: oklch(0.5 0.02 252) transparent;
+  }
+  :root[data-theme="classic"] ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  :root[data-theme="classic"] ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :root[data-theme="classic"] ::-webkit-scrollbar-thumb {
+    background: oklch(0.5 0.02 252);
+    border: 2px solid var(--background);
+    border-radius: 999px;
+  }
+  :root[data-theme="classic"] ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.62 0.03 250);
+  }
+  :root[data-theme="classic"] .recharts-text {
+    font-family: var(--font-sans);
+  }
+  :root[data-theme="classic"] input[type="date"],
+  :root[data-theme="classic"] input[type="color"] {
+    color-scheme: dark;
+  }
+  :root[data-theme="classic"] input[type="color"]::-webkit-color-swatch {
+    border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+}
+
+@layer utilities {
+  /* Buttons: flat, with a firm bottom edge instead of a glow */
+  :root[data-theme="classic"] .pixel-press {
+    box-shadow:
+      0 1px 0 oklch(0 0 0 / 0.35),
+      inset 0 1px 0 oklch(1 0 0 / 0.08);
+    transition:
+      transform 80ms ease,
+      box-shadow 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease;
+  }
+  :root[data-theme="classic"] .pixel-press:hover:not(:disabled):not([data-disabled]) {
+    box-shadow:
+      0 3px 8px oklch(0 0 0 / 0.35),
+      inset 0 1px 0 oklch(1 0 0 / 0.1);
+  }
+  :root[data-theme="classic"] .pixel-press.bg-primary:hover:not(:disabled):not([data-disabled]) {
+    filter: none;
+  }
+  :root[data-theme="classic"] .pixel-press:active:not(:disabled):not([data-disabled]) {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+
+  /* Cards: lifted slate with a purple rule along the top */
+  :root[data-theme="classic"] .arcade-panel {
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--classic-purple);
+    border-radius: var(--radius);
+    background-color: var(--card);
+    background-image: none;
+    box-shadow:
+      0 1px 2px oklch(0 0 0 / 0.3),
+      0 8px 20px -8px oklch(0 0 0 / 0.5);
+  }
+  :root[data-theme="classic"] .arcade-panel::before,
+  :root[data-theme="classic"] .scanline-panel::after {
+    display: none;
+  }
+
+  /* Fields: dark wells sunk into the card */
+  :root[data-theme="classic"] .arcade-field {
+    background-color: oklch(0.26 0.012 252);
+    box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.35);
+  }
+  :root[data-theme="classic"] .arcade-field:focus,
+  :root[data-theme="classic"] .arcade-field:focus-visible,
+  :root[data-theme="classic"] .arcade-field[data-state="open"] {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--classic-purple) 35%, transparent);
+  }
+
+  :root[data-theme="classic"] .neon-text,
+  :root[data-theme="classic"] .neon-text-soft,
+  :root[data-theme="classic"] .arcade-logo {
+    text-shadow: none;
+  }
+  :root[data-theme="classic"] .arcade-logo.font-pixel {
+    color: var(--classic-purple-bright);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  :root[data-theme="classic"] .arcade-marquee {
+    background-image: none;
+  }
+  :root[data-theme="classic"] .pixel-corners {
+    clip-path: none;
+  }
+  :root[data-theme="classic"] .coin-spin {
+    animation: none;
+    filter: drop-shadow(0 2px 6px oklch(0 0 0 / 0.5));
+  }
+
+  /* Pie chart: slices drawn as 3px outlines in their own colour, hollow inside;
+     the hovered slice fills in solid */
+  :root[data-theme="classic"] .recharts-pie-sector .recharts-sector {
+    fill: transparent;
+    stroke: var(--slice-color, currentColor);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    transition: fill 140ms ease;
+  }
+  :root[data-theme="classic"] .recharts-pie-sector:hover .recharts-sector {
+    fill: var(--slice-color, currentColor);
+  }
+
+  /* Titles in a serif; buttons in the sans; labels as brass small caps */
+  :root[data-theme="classic"] .font-pixel {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-transform: none;
+    line-height: 1.25;
+  }
+  :root[data-theme="classic"] .pixel-press.font-pixel {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  :root[data-theme="classic"] .hud-label,
+  :root[data-theme="classic"] label.font-pixel,
+  :root[data-theme="classic"] .text-\[9px\].font-pixel {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
+  :root[data-theme="classic"] .pixel-press.text-\[9px\],
+  :root[data-theme="classic"] .pixel-press.text-\[10px\] {
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+  :root[data-theme="classic"] .text-\[10px\] {
+    font-size: 0.8125rem;
+  }
+  :root[data-theme="classic"] .text-base.font-pixel {
+    font-size: 1.125rem;
+  }
+
+  /* Hard pixel edges become thin, squared-off ones */
+  :root[data-theme="classic"] .rounded-none {
+    border-radius: var(--radius);
+  }
+  :root[data-theme="classic"] .border-2 {
+    border-width: 1px;
+  }
+  :root[data-theme="classic"] .border-b-2 {
+    border-bottom-width: 1px;
+  }
+  :root[data-theme="classic"] .border-dashed {
+    border-style: solid;
+  }
+  :root[data-theme="classic"] .bg-black\/80 {
+    background-color: oklch(0.1 0.01 252 / 0.7);
+  }
+}

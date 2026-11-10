@@ -12,6 +12,11 @@ export const THEMES = [
     description: "Clean, light and minimal.",
   },
   {
+    id: "classic",
+    name: "Classic",
+    description: "Quiet ledger: charcoal slate, muted purple and a touch of brass.",
+  },
+  {
     id: "grove",
     name: "Grove",
     description: "Dusk in the forest: moss, bark and fireflies.",

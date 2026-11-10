@@ -4,6 +4,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import type { ExpenseWithCategory } from "@/lib/expenses";
 import { formatCurrency } from "@/lib/expenses";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { ChartTooltipCard } from "./ChartTooltipCard";
 
 type Slice = { id: string; name: string; value: number; color: string; mainId: string };
@@ -25,7 +26,7 @@ function SliceTooltip({
   payload,
   total,
 }: {
-  active?: boolean; 
+  active?: boolean;
   payload?: TooltipPayload;
   total: number;
 }) {
@@ -60,6 +61,7 @@ export function CategoryChart({
   onSelectMain,
   onSelectCategory,
 }: Props) {
+  const { theme } = useTheme();
   const { groups, outer, inner, total } = useMemo(() => {
     const mains = new Map<string, MainGroup>();
     let total = 0;
@@ -117,6 +119,9 @@ export function CategoryChart({
     );
   }
 
+  // Classic draws slices as outlines, which need wider gaps so the lines don't touch
+  const outlined = theme === "classic";
+
   const filtering = activeMain !== "all" || activeCategory !== "all";
   const clickable = !!(onSelectMain && onSelectCategory);
 
@@ -130,15 +135,21 @@ export function CategoryChart({
               data={outer}
               dataKey="value"
               nameKey="name"
-              innerRadius="72%"
+              innerRadius={outlined ? "77%" : "72%"}
               outerRadius="95%"
-              paddingAngle={1}
+              paddingAngle={outlined ? 5 : 1}
               stroke="var(--background)"
               strokeWidth={2}
               onClick={(d: Slice) => onSelectMain?.(d.id)}
             >
               {outer.map((s) => (
-                <Cell key={s.id} fill={s.color} cursor={clickable ? "pointer" : undefined} />
+                <Cell
+                  key={s.id}
+                  fill={s.color}
+                  cursor={clickable ? "pointer" : undefined}
+                  /* Themes that outline slices instead of filling them read this */
+                  style={{ "--slice-color": s.color } as React.CSSProperties}
+                />
               ))}
             </Pie>
             <Pie
@@ -146,14 +157,20 @@ export function CategoryChart({
               dataKey="value"
               nameKey="name"
               innerRadius="45%"
-              outerRadius="70%"
-              paddingAngle={1}
+              outerRadius={outlined ? "68%" : "70%"}
+              paddingAngle={outlined ? 5 : 1}
               stroke="var(--background)"
               strokeWidth={1}
               onClick={(d: Slice) => onSelectCategory?.(d.id, d.mainId)}
             >
               {inner.map((s) => (
-                <Cell key={s.id} fill={s.color} cursor={clickable ? "pointer" : undefined} />
+                <Cell
+                  key={s.id}
+                  fill={s.color}
+                  cursor={clickable ? "pointer" : undefined}
+                  /* Themes that outline slices instead of filling them read this */
+                  style={{ "--slice-color": s.color } as React.CSSProperties}
+                />
               ))}
             </Pie>
           </PieChart>
