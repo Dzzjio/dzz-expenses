@@ -38,11 +38,20 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   categories: CategoryWithMain[];
   expense?: ExpenseWithCategory | null;
+  /** When adding (no `expense`), prefill from this one — "Duplicate". The date is still today. */
+  template?: ExpenseWithCategory | null;
   /** Used to work out which categories to offer as quick picks. */
   expenses?: ExpenseWithCategory[];
 }
 
-export function ExpenseDialog({ open, onOpenChange, categories, expense, expenses = [] }: Props) {
+export function ExpenseDialog({
+  open,
+  onOpenChange,
+  categories,
+  expense,
+  template,
+  expenses = [],
+}: Props) {
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
@@ -68,6 +77,11 @@ export function ExpenseDialog({ open, onOpenChange, categories, expense, expense
         setDescription(expense.description ?? "");
         setCategoryId(expense.category_id);
         setDate(expense.expense_date);
+      } else if (template) {
+        setAmount(String(template.amount));
+        setDescription(template.description ?? "");
+        setCategoryId(template.category_id);
+        setDate(localIsoDate());
       } else {
         setAmount("");
         setDescription("");
@@ -75,14 +89,16 @@ export function ExpenseDialog({ open, onOpenChange, categories, expense, expense
         setDate(localIsoDate());
       }
     }
-  }, [open, expense]);
+  }, [open, expense, template]);
 
   // If categories hadn't loaded yet when the dialog opened, fill in the default once they arrive.
   useEffect(() => {
-    if (open && !expense && !categoryId && defaultCategoryId.current) {
+    // Runs in the same flush as the reset above, so it must skip whenever that
+    // reset chose a specific category (edit or duplicate) — it still sees the old "".
+    if (open && !expense && !template && !categoryId && defaultCategoryId.current) {
       setCategoryId(defaultCategoryId.current);
     }
-  }, [open, expense, categoryId, categories]);
+  }, [open, expense, template, categoryId, categories]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, { name: string; color: string; items: CategoryWithMain[] }>();
@@ -131,8 +147,16 @@ export function ExpenseDialog({ open, onOpenChange, categories, expense, expense
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{expense ? "Edit expense" : "Add expense"}</DialogTitle>
-            <DialogDescription>Track a new spend to keep your budget on target.</DialogDescription>
+            <DialogTitle>
+              {expense ? "Edit expense" : template ? "Duplicate expense" : "Add expense"}
+            </DialogTitle>
+            <DialogDescription>
+              {expense
+                ? "Change the details of this expense."
+                : template
+                  ? "A copy of the expense, dated today. Adjust anything before saving."
+                  : "Track a new spend to keep your budget on target."}
+            </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(e) => {

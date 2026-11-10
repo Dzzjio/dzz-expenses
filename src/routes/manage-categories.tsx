@@ -31,6 +31,14 @@ import {
 import { CategoryDialog } from "@/components/expense/CategoryDialog";
 import { MainCategoryDialog } from "@/components/expense/MainCategoryDialog";
 import { CategoryBadge } from "@/components/expense/CategoryBadge";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/manage-categories")({
   component: ManagePage,
@@ -122,8 +130,36 @@ function ManagePage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // How many expenses use each category — deleting one with expenses first moves them.
+  const usage = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of expenses) m.set(e.category_id, (m.get(e.category_id) ?? 0) + 1);
+    return m;
+  }, [expenses]);
+  const [moveTo, setMoveTo] = useState("");
+  useEffect(() => setMoveTo(""), [delCat]);
+  const delCatUses = delCat ? (usage.get(delCat.id) ?? 0) : 0;
+  const moveTargets = useMemo(
+    () =>
+      cats
+        .filter((c) => c.id !== delCat?.id)
+        .sort(
+          (a, b) =>
+            (a.main_category?.name ?? "").localeCompare(b.main_category?.name ?? "") ||
+            a.name.localeCompare(b.name),
+        ),
+    [cats, delCat],
+  );
+
   const deleteCat = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, moveTo }: { id: string; moveTo: string | null }) => {
+      if (moveTo) {
+        const { error: moveError } = await supabase
+          .from("expenses")
+          .update({ category_id: moveTo })
+          .eq("category_id", id);
+        if (moveError) throw moveError;
+      }
       const { error } = await supabase.from("categories").delete().eq("id", id);
       if (error) {
         // 23503 = foreign_key_violation: expenses still reference this category
@@ -133,8 +169,13 @@ function ManagePage() {
         throw error;
       }
     },
-    onSuccess: () => {
-      toast.success("Category deleted");
+    onSuccess: (_, { moveTo }) => {
+      const target = cats.find((c) => c.id === moveTo);
+      toast.success(
+        target && delCatUses > 0
+          ? `Category deleted — ${delCatUses} ${delCatUses === 1 ? "expense" : "expenses"} moved to ${target.name}`
+          : "Category deleted",
+      );
       qc.invalidateQueries({ queryKey: ["categories"] });
       qc.invalidateQueries({ queryKey: ["expenses"] });
       setDelCat(null);
@@ -418,21 +459,58 @@ function ManagePage() {
       <AlertDialog open={!!delCat} onOpenChange={(o) => !o && setDelCat(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete category?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {delCat?.name ?? "category"}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Expenses using this category will need to be reassigned. This can't be undone.
+              {delCatUses > 0
+                ? `${delCatUses} ${delCatUses === 1 ? "expense uses" : "expenses use"} this category. Pick where to move ${delCatUses === 1 ? "it" : "them"}, then the category is deleted.`
+                : "No expenses use this category. This can't be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {delCatUses > 0 &&
+            (moveTargets.length === 0 ? (
+              <p className="text-sm text-destructive">
+                There's no other category to move them to. Create one first.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="move-to" className="text-xs">
+                  Move expenses to
+                </Label>
+                <Select value={moveTo} onValueChange={setMoveTo}>
+                  <SelectTrigger id="move-to">
+                    <SelectValue placeholder="Choose a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {moveTargets.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: c.color }}
+                          />
+                          {c.name}
+                          <span className="text-muted-foreground">
+                            · {c.main_category?.name ?? "Ungrouped"}
+                          </span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
+              disabled={deleteCat.isPending || (delCatUses > 0 && !moveTo)}
               onClick={(e) => {
                 e.preventDefault();
-                if (delCat) deleteCat.mutate(delCat.id);
+                if (delCat)
+                  deleteCat.mutate({ id: delCat.id, moveTo: delCatUses > 0 ? moveTo : null });
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {deleteCat.isPending ? "Deleting..." : delCatUses > 0 ? "Move & delete" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
