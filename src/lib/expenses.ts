@@ -22,14 +22,30 @@ export async function fetchCategories(): Promise<CategoryWithMain[]> {
   return (data ?? []) as CategoryWithMain[];
 }
 
+/**
+ * Supabase caps each response (1000 rows by default, configurable server-side),
+ * so expenses are fetched page by page until an empty page comes back.
+ */
+const EXPENSES_PAGE_SIZE = 1000;
+
 export async function fetchExpenses(): Promise<ExpenseWithCategory[]> {
-  const { data, error } = await supabase
-    .from("expenses")
-    .select("*, category:categories(*, main_category:main_categories(*))")
-    .order("expense_date", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as ExpenseWithCategory[];
+  const all: ExpenseWithCategory[] = [];
+  for (let from = 0; ;) {
+    const { data, error } = await supabase
+      .from("expenses")
+      .select("*, category:categories(*, main_category:main_categories(*))")
+      .order("expense_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      // Unique tie-breaker so pages never overlap or skip rows
+      .order("id", { ascending: true })
+      .range(from, from + EXPENSES_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as ExpenseWithCategory[];
+    if (page.length === 0) return all;
+    all.push(...page);
+    // Advance by what actually came back, in case the server cap is below the page size
+    from += page.length;
+  }
 }
 
 export function formatCurrency(n: number) {

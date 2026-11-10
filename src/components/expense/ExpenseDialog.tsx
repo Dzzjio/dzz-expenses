@@ -58,6 +58,9 @@ export function ExpenseDialog({ open, onOpenChange, categories, expense, expense
   const defaultCategoryId = useRef("");
   defaultCategoryId.current = quickPicks[0]?.category.id ?? categories[0]?.id ?? "";
 
+  // Reset the form only when the dialog opens (or switches expense). Depending on
+  // `categories` here wiped the form whenever they refetched — e.g. right after
+  // creating a category from the "New" button, losing the amount and the new pick.
   useEffect(() => {
     if (open) {
       if (expense) {
@@ -72,7 +75,14 @@ export function ExpenseDialog({ open, onOpenChange, categories, expense, expense
         setDate(localIsoDate());
       }
     }
-  }, [open, expense, categories]);
+  }, [open, expense]);
+
+  // If categories hadn't loaded yet when the dialog opened, fill in the default once they arrive.
+  useEffect(() => {
+    if (open && !expense && !categoryId && defaultCategoryId.current) {
+      setCategoryId(defaultCategoryId.current);
+    }
+  }, [open, expense, categoryId, categories]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, { name: string; color: string; items: CategoryWithMain[] }>();

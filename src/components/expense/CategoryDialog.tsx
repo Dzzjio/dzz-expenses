@@ -4,11 +4,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import {
-  fetchMainCategories,
-  randomColor,
-  type CategoryWithMain,
-} from "@/lib/expenses";
+import { fetchMainCategories, randomColor, type CategoryWithMain } from "@/lib/expenses";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -50,14 +46,24 @@ export function CategoryDialog({ open, onOpenChange, category, onCreated }: Prop
     queryFn: fetchMainCategories,
   });
 
+  // Reset only when the dialog opens (or switches category). Depending on
+  // `mainCategories` here wiped the name, re-rolled the colour and dropped the
+  // new pick whenever a main category was created from the "New" button.
+  const defaultMainId = mainCategories[0]?.id ?? "";
   useEffect(() => {
     if (open) {
       setName(category?.name ?? "");
       setColor(category?.color ?? randomColor());
       setExcludeFromExport(category?.exclude_from_export ?? false);
-      setMainCategoryId(category?.main_category_id ?? mainCategories[0]?.id ?? "");
+      setMainCategoryId(category?.main_category_id ?? defaultMainId);
     }
-  }, [open, category, mainCategories]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- defaultMainId is read once on open
+  }, [open, category]);
+
+  // If main categories hadn't loaded yet when the dialog opened, fill in the default once they arrive.
+  useEffect(() => {
+    if (open && !category && !mainCategoryId && defaultMainId) setMainCategoryId(defaultMainId);
+  }, [open, category, mainCategoryId, defaultMainId]);
 
   const mutation = useMutation({
     mutationFn: async () => {
