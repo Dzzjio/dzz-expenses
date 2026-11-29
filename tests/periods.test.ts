@@ -5,6 +5,7 @@ import {
   addDays,
   buildPeriods,
   daysInclusive,
+  expectedEndFor,
   periodVerdict,
   type IncomeRow,
 } from "../src/lib/periods";
@@ -151,4 +152,15 @@ test("active with nothing spent: no projection, allowance = amount / days left",
   const [p] = buildPeriods([inc("a", 100, "2026-12-01", "2026-12-10")], [], "2026-12-01");
   expect(p.projectedRunOut).toBeNull();
   expect(p.dailyAllowance).toBeCloseTo(10);
+});
+
+test("expectedEndFor: quick durations", () => {
+  expect(expectedEndFor("2026-12-01", "week")).toBe("2026-12-07");
+  expect(expectedEndFor("2026-12-01", "2weeks")).toBe("2026-12-14");
+  expect(expectedEndFor("2026-12-01", "month")).toBe("2026-12-31");
+  expect(expectedEndFor("2026-01-15", "month")).toBe("2026-02-14");
+  expect(expectedEndFor("2026-12-31", "month")).toBe("2027-01-30");
+  // No Feb 31: ends on the last day of February
+  expect(expectedEndFor("2026-01-31", "month")).toBe("2026-02-28");
+  expect(expectedEndFor("2028-01-30", "month")).toBe("2028-02-29");
 });

@@ -71,6 +71,24 @@ export function daysInclusive(from: string, to: string): number {
 
 const minIso = (a: string, b: string) => (a < b ? a : b);
 
+export type DurationPreset = "week" | "2weeks" | "month";
+
+/**
+ * Last day covered by a quick duration starting on `received`, inclusive.
+ * A month ends the day before the same date next month; when next month is too
+ * short for that date (Jan 31 → no Feb 31), it ends on next month's last day.
+ */
+export function expectedEndFor(received: string, preset: DurationPreset): string {
+  if (preset === "week") return addDays(received, 6);
+  if (preset === "2weeks") return addDays(received, 13);
+  const [y, m, d] = received.split("-").map(Number);
+  const daysInNextMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  if (d > daysInNextMonth) {
+    return new Date(Date.UTC(y, m, daysInNextMonth)).toISOString().slice(0, 10);
+  }
+  return addDays(new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10), -1);
+}
+
 export function buildPeriods(
   incomes: IncomeRow[],
   expenses: { amount: number; expense_date: string }[],
