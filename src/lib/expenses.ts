@@ -48,13 +48,8 @@ export async function fetchExpenses(): Promise<ExpenseWithCategory[]> {
   }
 }
 
-export function formatCurrency(n: number) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 2,
-  }).format(n);
-}
+// Lives in utils so code without the Supabase client (e.g. tests) can use it.
+export { formatCurrency } from "@/lib/utils";
 
 export function randomColor() {
   const palette = [
