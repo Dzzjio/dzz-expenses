@@ -47,7 +47,7 @@ export interface Period {
   daysRemaining: number;
   /** Active only: what can be spent per remaining day to make it */
   dailyAllowance: number;
-  /** Active only: when the money runs out at the current pace */
+  /** Active only: when the money runs out at the current pace; null if it lasts to `end` */
   projectedRunOut: string | null;
   /** Ended only */
   outcome: PeriodOutcome | null;
@@ -124,8 +124,10 @@ export function buildPeriods(
     const active = status === "active";
     const daysRemaining = active ? daysInclusive(today, end) : 0;
     const dailyAllowance = active && daysRemaining > 0 ? Math.max(left, 0) / daysRemaining : 0;
-    const projectedRunOut =
+    const runOut =
       active && left > 0 && avgDaily > 0 ? addDays(today, Math.floor(left / avgDaily)) : null;
+    // Lasting past the end isn't running out: null means on track.
+    const projectedRunOut = runOut && runOut <= end ? runOut : null;
 
     const outcome: PeriodOutcome | null =
       status !== "ended" ? null : ranOutOn ? "ran-out" : cutShort ? "cut-short" : "lasted";

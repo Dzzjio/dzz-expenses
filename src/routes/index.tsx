@@ -23,8 +23,10 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   fetchCategories,
   fetchExpenses,
+  fetchIncomes,
   fetchMainCategories,
   formatCurrency,
+  localIsoDate,
   type ExpenseWithCategory,
 } from "@/lib/expenses";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,9 @@ import { SpendingLineChart } from "@/components/expense/SpendingLineChart";
 import { ExpenseDialog } from "@/components/expense/ExpenseDialog";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { AppLogo } from "@/components/AppLogo";
+import { IncomeDialog } from "@/components/money/IncomeDialog";
+import { MoneyPeriodCard } from "@/components/money/MoneyPeriodCard";
+import { activePeriod, buildPeriods } from "@/lib/periods";
 
 export const Route = createFileRoute("/")({
   component: DashboardPage,
@@ -196,7 +201,19 @@ function DashboardPage() {
     queryFn: fetchExpenses,
     enabled: !!user,
   });
+  const { data: incomes = [], isSuccess: incomesLoaded } = useQuery({
+    queryKey: ["incomes", user?.id],
+    queryFn: fetchIncomes,
+    enabled: !!user,
+  });
   const isLoading = authLoading || expensesLoading;
+
+  // Always the period running today, whatever the date filter below shows.
+  const currentPeriod = useMemo(
+    () => activePeriod(buildPeriods(incomes, expenses, localIsoDate())),
+    [incomes, expenses],
+  );
+  const [incomeOpen, setIncomeOpen] = useState(false);
 
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -425,6 +442,11 @@ function DashboardPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" size="sm">
+              <Link to="/money">
+                <Wallet className="mr-1.5 h-4 w-4" /> Money
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
               <Link to="/summary">
                 <BarChart3 className="mr-1.5 h-4 w-4" /> Summary
               </Link>
@@ -460,6 +482,12 @@ function DashboardPage() {
             </Button>
           </div>
         </header>
+
+        {incomesLoaded && (
+          <section className="mt-6">
+            <MoneyPeriodCard period={currentPeriod} onAdd={() => setIncomeOpen(true)} />
+          </section>
+        )}
 
         {/* Global timeline filter */}
         <section className="mt-6">
@@ -832,6 +860,7 @@ function DashboardPage() {
         expenses={expenses}
       />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <IncomeDialog open={incomeOpen} onOpenChange={setIncomeOpen} income={null} />
     </div>
   );
 }

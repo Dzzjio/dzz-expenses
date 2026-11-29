@@ -56,7 +56,11 @@ function MoneyPage() {
     if (!loading && !user) navigate({ to: "/auth", replace: true });
   }, [loading, user, navigate]);
 
-  const { data: incomes = [], isLoading: incomesLoading } = useQuery({
+  const {
+    data: incomes = [],
+    isLoading: incomesLoading,
+    error: incomesError,
+  } = useQuery({
     queryKey: ["incomes", user?.id],
     queryFn: fetchIncomes,
     enabled: !!user,
@@ -133,6 +137,10 @@ function MoneyPage() {
         <section className="mt-6 space-y-3">
           {incomesLoading || expensesLoading ? (
             <p className="text-sm text-muted-foreground">Loading...</p>
+          ) : incomesError ? (
+            <p className="text-sm text-destructive">
+              Couldn't load your money: {incomesError.message}
+            </p>
           ) : periods.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center gap-3 py-10 text-center">

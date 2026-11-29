@@ -164,3 +164,14 @@ test("expectedEndFor: quick durations", () => {
   expect(expectedEndFor("2026-01-31", "month")).toBe("2026-02-28");
   expect(expectedEndFor("2028-01-30", "month")).toBe("2028-02-29");
 });
+
+test("projection past the period end means on track: no run-out date", () => {
+  // €100 for Dec 1–10, €20 spent by Dec 5 → €4/day, 80 left → would last 20 more days
+  const [p] = buildPeriods(
+    [inc("a", 100, "2026-12-01", "2026-12-10")],
+    [{ amount: 20, expense_date: "2026-12-02" }],
+    "2026-12-05",
+  );
+  expect(p.avgDaily).toBeCloseTo(4);
+  expect(p.projectedRunOut).toBeNull();
+});
