@@ -175,3 +175,16 @@ test("projection past the period end means on track: no run-out date", () => {
   expect(p.avgDaily).toBeCloseTo(4);
   expect(p.projectedRunOut).toBeNull();
 });
+
+test("cents add up exactly: spending the whole amount in decimals runs out", () => {
+  const [p] = buildPeriods(
+    [inc("a", 30.3, "2026-12-01", "2026-12-31")],
+    [
+      { amount: 10.1, expense_date: "2026-12-02" },
+      { amount: 20.2, expense_date: "2026-12-03" },
+    ],
+    "2027-01-05",
+  );
+  expect(p.ranOutOn).toBe("2026-12-03");
+  expect(p.left).toBe(0);
+});

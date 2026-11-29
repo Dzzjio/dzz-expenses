@@ -70,6 +70,7 @@ export function daysInclusive(from: string, to: string): number {
 }
 
 const minIso = (a: string, b: string) => (a < b ? a : b);
+const toCents = (n: number | string) => Math.round(Number(n) * 100);
 
 export type DurationPreset = "week" | "2weeks" | "month";
 
@@ -106,16 +107,18 @@ export function buildPeriods(
     const next = sorted[i + 1];
     const end = next ? minIso(expectedEnd, addDays(next.received_date, -1)) : expectedEnd;
     const cutShort = end < expectedEnd;
-    const amount = Number(income.amount);
+    // Sum in whole cents so decimals don't drift (10.10 + 20.20 must equal 30.30).
+    const amountCents = toCents(income.amount);
 
-    let spent = 0;
+    let spentCents = 0;
     let ranOutOn: string | null = null;
     for (const e of byDate) {
       if (e.expense_date < start || e.expense_date > end) continue;
-      spent += Number(e.amount);
-      if (ranOutOn === null && spent >= amount) ranOutOn = e.expense_date;
+      spentCents += toCents(e.amount);
+      if (ranOutOn === null && spentCents >= amountCents) ranOutOn = e.expense_date;
     }
-    const left = amount - spent;
+    const spent = spentCents / 100;
+    const left = (amountCents - spentCents) / 100;
 
     const status: PeriodStatus = start > today ? "upcoming" : today <= end ? "active" : "ended";
     const daysElapsed = status === "upcoming" ? 0 : daysInclusive(start, minIso(today, end));
