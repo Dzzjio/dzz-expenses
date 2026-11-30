@@ -6,6 +6,16 @@ export type MainCategory = Tables<"main_categories">;
 export type Expense = Tables<"expenses">;
 export type CategoryWithMain = Category & { main_category: MainCategory | null };
 export type ExpenseWithCategory = Expense & { category: CategoryWithMain | null };
+export type Income = Tables<"incomes">;
+
+export async function fetchIncomes(): Promise<Income[]> {
+  const { data, error } = await supabase
+    .from("incomes")
+    .select("*")
+    .order("received_date", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
 
 export async function fetchMainCategories(): Promise<MainCategory[]> {
   const { data, error } = await supabase.from("main_categories").select("*").order("name");
@@ -48,13 +58,8 @@ export async function fetchExpenses(): Promise<ExpenseWithCategory[]> {
   }
 }
 
-export function formatCurrency(n: number) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 2,
-  }).format(n);
-}
+// Lives in utils so code without the Supabase client (e.g. tests) can use it.
+export { formatCurrency } from "@/lib/utils";
 
 export function randomColor() {
   const palette = [
