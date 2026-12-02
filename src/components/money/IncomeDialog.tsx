@@ -32,9 +32,13 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   /** Edit this payment; null adds a new one. */
   income: Income | null;
+  /** Starting values when adding (e.g. a Revolut top-up from the review inbox). */
+  prefill?: { amount: number; received_date: string };
+  /** Called with the saved row after a successful add or update. */
+  onSaved?: (income: Income) => void;
 }
 
-export function IncomeDialog({ open, onOpenChange, income }: Props) {
+export function IncomeDialog({ open, onOpenChange, income, prefill, onSaved }: Props) {
   const [amount, setAmount] = useState("");
   const [received, setReceived] = useState(localIsoDate());
   const [duration, setDuration] = useState<Duration>("month");
@@ -52,11 +56,13 @@ export function IncomeDialog({ open, onOpenChange, income }: Props) {
       setDuration("custom");
       setCustomEnd(income.expected_end_date);
     } else {
-      setAmount("");
-      setReceived(localIsoDate());
+      setAmount(prefill ? String(prefill.amount) : "");
+      setReceived(prefill?.received_date ?? localIsoDate());
       setDuration("month");
       setCustomEnd("");
     }
+    // prefill is read only when the dialog opens, like income.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, income]);
 
   const end =
@@ -77,14 +83,25 @@ export function IncomeDialog({ open, onOpenChange, income }: Props) {
     mutationFn: async () => {
       const payload = { amount: amountNum, received_date: received, expected_end_date: end };
       if (income) {
-        const { error } = await supabase.from("incomes").update(payload).eq("id", income.id);
+        const { data, error } = await supabase
+          .from("incomes")
+          .update(payload)
+          .eq("id", income.id)
+          .select()
+          .single();
         if (error) throw error;
-      } else {
-        const { error } = await supabase.from("incomes").insert(payload as never);
-        if (error) throw error;
+        return data;
       }
+      const { data, error } = await supabase
+        .from("incomes")
+        .insert(payload as never)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      onSaved?.(saved);
       toast.success(income ? "Money updated" : "Money added");
       qc.invalidateQueries({ queryKey: ["incomes"] });
       onOpenChange(false);

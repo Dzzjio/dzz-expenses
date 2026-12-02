@@ -14,6 +14,108 @@ export type Database = {
   }
   public: {
     Tables: {
+      bank_connections: {
+        Row: {
+          accounts: Json
+          created_at: string
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          session_id: string
+          status: string
+          sync_from: string
+          user_id: string
+          valid_until: string
+        }
+        Insert: {
+          accounts?: Json
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          session_id: string
+          status?: string
+          sync_from?: string
+          user_id: string
+          valid_until: string
+        }
+        Update: {
+          accounts?: Json
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          session_id?: string
+          status?: string
+          sync_from?: string
+          user_id?: string
+          valid_until?: string
+        }
+        Relationships: []
+      }
+      bank_transactions: {
+        Row: {
+          amount: number
+          bank_status: string
+          connection_id: string | null
+          counterparty: string
+          created_at: string
+          direction: string
+          expense_id: string | null
+          external_id: string
+          id: string
+          income_id: string | null
+          kind: string
+          original_amount: number
+          original_currency: string
+          paid_on: string
+          rate: number
+          raw: Json
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          bank_status: string
+          connection_id?: string | null
+          counterparty: string
+          created_at?: string
+          direction: string
+          expense_id?: string | null
+          external_id: string
+          id?: string
+          income_id?: string | null
+          kind: string
+          original_amount: number
+          original_currency: string
+          paid_on: string
+          rate: number
+          raw: Json
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          bank_status?: string
+          connection_id?: string | null
+          counterparty?: string
+          created_at?: string
+          direction?: string
+          expense_id?: string | null
+          external_id?: string
+          id?: string
+          income_id?: string | null
+          kind?: string
+          original_amount?: number
+          original_currency?: string
+          paid_on?: string
+          rate?: number
+          raw?: Json
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           color: string
@@ -120,6 +222,27 @@ export type Database = {
         }
         Relationships: []
       }
+      merchant_categories: {
+        Row: {
+          category_id: string
+          merchant_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category_id: string
+          merchant_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category_id?: string
+          merchant_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       main_categories: {
         Row: {
           color: string
@@ -149,7 +272,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_bank_transactions: {
+        Args: { p_items: Json }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

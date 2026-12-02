@@ -7,6 +7,7 @@ import {
   Pencil,
   Trash2,
   Wallet,
+  Inbox,
   TrendingUp,
   Receipt,
   BarChart3,
@@ -49,6 +50,7 @@ import { SettingsDialog } from "@/components/SettingsDialog";
 import { AppLogo } from "@/components/AppLogo";
 import { IncomeDialog } from "@/components/money/IncomeDialog";
 import { MoneyPeriodCard } from "@/components/money/MoneyPeriodCard";
+import { ReviewCard } from "@/components/bank/ReviewCard";
 import { activePeriod, buildPeriods } from "@/lib/periods";
 
 export const Route = createFileRoute("/")({
@@ -447,6 +449,11 @@ function DashboardPage() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="sm">
+              <Link to="/review">
+                <Inbox className="mr-1.5 h-4 w-4" /> Review
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
               <Link to="/summary">
                 <BarChart3 className="mr-1.5 h-4 w-4" /> Summary
               </Link>
@@ -488,6 +495,9 @@ function DashboardPage() {
             <MoneyPeriodCard period={currentPeriod} onAdd={() => setIncomeOpen(true)} />
           </section>
         )}
+        <section className="mt-3 empty:hidden">
+          <ReviewCard />
+        </section>
 
         {/* Global timeline filter */}
         <section className="mt-6">

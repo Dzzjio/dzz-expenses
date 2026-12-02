@@ -1,1 +1,3 @@
 project_id = "mzjdxwmtgjmkzqcylnan"
+[functions.bank-sync]
+verify_jwt = false

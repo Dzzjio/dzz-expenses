@@ -2,7 +2,8 @@
 
 ## Intent
 
-The user pays mostly with a personal Revolut card and logs every expense by hand. They want what they
+The user pays mostly with a personal Revolut card, almost always in Czech crowns (CZK), and logs
+every expense by hand in euros, because the app and the money periods are in €. They want what they
 spend on Revolut to show up in the app on its own. They also want a check before anything counts:
 the money-period card ("€X/day to make it") is only useful if totals are right, so a wrong
 category or a doubled payment must not slip in silently. They may only open the app about once a
@@ -20,9 +21,11 @@ week, so new payments have to pile up until they get to them.
    shop. A shop seen for the first time has no guess.
 5. **Duplicate warning.** A payment that matches an expense already logged by hand is flagged as
    "Already logged?".
-6. **Money from dad.** Incoming transfers show an **Add as money…** button that opens the existing
-   Add money dialog with the amount and date filled in.
-7. **Reconnect.** When Revolut's consent runs out (every few months), the app shows a
+6. **Money from dad.** His money arrives as a euro top-up. Those rows show an **Add as money…**
+   button that opens the existing Add money dialog with the amount and date filled in.
+7. **Converted to €.** Payments in another currency (in practice CZK) are converted to € at that
+   day's rate (chosen by the user). The inbox shows both amounts, e.g. `243.22 Kč → €9.99`.
+8. **Reconnect.** When Revolut's consent runs out (every 180 days), the app shows a
    "Reconnect Revolut" banner, and after reconnecting it catches up on what it missed.
 
 ## Non-goals
@@ -69,7 +72,12 @@ All bank logic lives in one Supabase Edge Function, `bank-sync` (Deno). There ar
 - `connect`: starts Enable Banking authorization (`POST /auth`, ASPSP = Revolut) and returns the
   Revolut approval URL. The browser goes there and comes back to `/review?code=…`.
 - `finish`: swaps the code for a session (`POST /sessions`) and stores the session and account IDs.
-- `sync`: fetches transactions for every linked EUR account and puts new ones in the inbox.
+- `sync`: fetches transactions for every linked account (CZK and EUR) and puts new ones in the
+  inbox.
+
+Enable Banking parameters, confirmed in the spike: ASPSP `{ name: "Revolut", country: "LT" }`
+(Czech Republic fails with "Unable to start accounts linking"), `psu_type: "personal"`, and a
+maximum consent of 180 days.
 
 Callers:
 
@@ -104,10 +112,14 @@ bank_connections
 
 bank_transactions            -- the inbox
   id, user_id, connection_id
-  external_id        text      -- Enable Banking transaction id / entry reference
+  external_id        text      -- entry_reference (Revolut sends no transaction_id)
   unique (user_id, external_id)
-  paid_on            date      -- transaction_date if present, else booking_date
-  amount             numeric   -- always positive
+  paid_on            date      -- booking_date (Revolut sends no transaction_date)
+  amount             numeric   -- in €, always positive; converted when the original isn't EUR
+  original_amount    numeric   -- as the bank sent it, e.g. 243.22
+  original_currency  text      -- e.g. 'CZK'
+  rate               numeric   -- original → EUR rate used; 1 for EUR
+  kind               text      -- bank_transaction_code.code, e.g. 'CARD_PAYMENT'
   direction          text      -- 'out' | 'in'
   counterparty       text      -- shop name, or sender for incoming
   raw                jsonb     -- the full bank record, for debugging and later rules
@@ -131,15 +143,34 @@ and `merchant_categories`.
 - **Window:** `date_from` is the later of `sync_from` and (latest `paid_on` already stored − 3 days).
   The overlap catches late-booking payments; the unique key drops repeats. Page through
   `continuation_key` until done.
-- **Booked transactions only** *(Claude's call, to revisit after the spike)*. Pending card
-  payments can change amount or ID when they book, and that would cause duplicates. The cost: a
-  card payment appears once Revolut books it, usually the same day and sometimes 1–2 days later.
-- **What goes into the inbox:**
-  - Outgoing payments become expense candidates.
-  - Incoming transfers become "money" candidates.
-  - Top-ups, transfers between the user's own pockets and exchanges are skipped. The exact rule
-    comes from what the spike shows those look like.
-- **EUR accounts only** *(Claude's call)*. The app formats everything as EUR.
+- **Pending vs booked (open, settled by re-running the spike on Dec 3).** Card payments show as
+  `PDNG` the same day and `BOOK` the next day. If a pending payment keeps the same
+  `entry_reference` once booked, import pending payments too, so they show the same day, and
+  update the amount when they book. If the ID changes, import booked only, which means about a
+  1-day delay.
+- **What goes into the inbox**, by `bank_transaction_code.code` and direction (the spike saw 45
+  days, about 250 transactions):
+
+  | Code | Direction | Seen | Handling |
+  |---|---|---|---|
+  | `CARD_PAYMENT` | out | 222 | expense candidate |
+  | `TRANSFER` | out | 13 | expense candidate (often a share of a bill) |
+  | `TOPUP` | in, EUR, remittance starts "Apple Pay Top-Up" | 2 | money candidate (dad) |
+  | `TOPUP` | in, other (e.g. "From investment account") | 1 | skip |
+  | `EXCHANGE` | both | 16 | skip (EUR→CZK moves) |
+  | `CARD_REFUND` | in | 1 | skip for now *(Claude's call)* |
+  | anything else | out | 0 | expense candidate (safer to show than to lose) |
+  | anything else | in | 0 | skip |
+
+- **Currency conversion (user's choice: A).** At sync time, a non-EUR row gets that day's rate
+  from Frankfurter (ECB data, free, no key):
+  `GET https://api.frankfurter.dev/v1/{paid_on}?base={currency}&symbols=EUR`. Weekends and holidays
+  return the last business day's rate, which is fine. `amount = round(original × rate, 2)`. If the
+  rate service is down, the row waits for the next sync rather than being stored without a € amount.
+  An accepted expense's description keeps the original amount: `Wolt (243.22 Kč)`
+  *(Claude's call: no new currency columns on `expenses`)*.
+- **No category hints from the bank.** `merchant_category_code` is always null, so category
+  memory is the only guess.
 - **Expiry:** an expired or invalid session sets `status = 'expired'`. Other failures set
   `status = 'error'` with `last_error`. Every run updates `last_synced_at` on success.
 - **Rate limits:** the timer is "unattended" (about 4 a day is the PSD2 norm). "Sync now" is
@@ -159,7 +190,8 @@ and `merchant_categories`.
     atomically *(Claude's call)*.
 - **✕ Ignore:** marks the row `ignored`, with an Undo toast like the existing undo-delete.
 - **Already logged?** A pending outgoing row is flagged when an expense not linked to any bank row
-  has the same amount and an `expense_date` within ±1 day. The flag offers two choices:
+  has an `expense_date` within ±1 day and an amount within 3% or €0.30 of it, whichever is larger.
+  Hand-logged amounts were converted by the user, so they won't match to the cent. The flag offers two choices:
   - **Same one:** ignores the row and links it to that expense.
   - **Add anyway:** accepts it normally.
 - **Accept all:** accepts every pending outgoing row that has a category and no duplicate flag.
@@ -186,10 +218,10 @@ pile up 15+ rows)*:
 ```
 Review                         [Sync now]  Revolut · synced 2h ago
 ──────────────────────────────────────────────────────────────
-Nov 25  Lidl          €23.40  [Groceries ▾]      ✓ ✕
-Nov 25  Bolt           €6.80  [Transport ▾]      ✓ ✕
-        ⚠ Already logged? €6.80 Bolt, Nov 25  [Same one] [Add anyway]
-Nov 27  From Dad    +€300.00  [Add as money…]      ✕
+Dec 1   Wolt     243.22 Kč → €9.99   [Food ▾]        ✓ ✕
+Dec 1   Billa 168  47.70 Kč → €1.96  [Groceries ▾]   ✓ ✕
+        ⚠ Already logged? €2.00 Groceries, Dec 1  [Same one] [Add anyway]
+Nov 7   Top-up (dad)       +€1,278.42  [Add as money…]  ✕
 …
                                    [✓ Accept all 12]
 ```
@@ -200,7 +232,24 @@ Nov 27  From Dad    +€300.00  [Add as money…]      ✕
 - A **Disconnect** button ends the Enable Banking session (`DELETE /sessions/{id}`) and removes the
   connection. Inbox rows stay.
 
-## Before building: spike *(agreed in conversation as the first step)*
+## Spike results (Dec 2)
+
+The spike ran against the user's real account: an Enable Banking app in Production, Active,
+restricted mode, with Revolut linked under Lithuania. The findings are folded into the sections
+above:
+- Two accounts: CZK (everyday spending, about 5 card payments a day) and EUR (dad's top-ups, then
+  exchanges to CZK).
+- Fields present: `entry_reference`, `booking_date`, `status`, `credit_debit_indicator`,
+  `transaction_amount`, `creditor.name` and `remittance_information` (both the shop name),
+  `bank_transaction_code.code`, `exchange_rate` (on exchanges only).
+- Fields always empty: `transaction_id`, `transaction_date`, `merchant_category_code`.
+- Shop names are usable as they are ("Albert Vam Dekuje", "Billa 168", "Nyx*cccoffeesro",
+  "Coca-Cola 1802696015"). Normalizing strips trailing store numbers and a `Nyx*`-style processor
+  prefix.
+
+Still open: pending → booked ID stability (see Sync rules).
+
+## Spike setup (done)
 
 The user registers an Enable Banking application in the Production environment, keeps the
 private key outside the repo, and links their Revolut in the Enable Banking control panel. The
@@ -226,5 +275,5 @@ The spike's findings update the "Sync rules" section before planning.
 - Merchant-name normalization details.
 - Deployment: `supabase functions deploy bank-sync` (safe, unlike `db push`), or through Lovable if
   it deploys functions from the repo. The cron job SQL goes in the SQL Editor.
-- Unit tests (bun) for the pure parts: transaction → inbox-row mapping, skip rules, duplicate
+- Unit tests (bun) for the pure parts: transaction → inbox-row mapping, the skip-rule table, € conversion and rounding, duplicate
   matching, merchant normalization, and the `date_from` window.
