@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { expenseDescription, findDuplicate, guessCategory, merchantKey } from "../src/lib/bank";
+import {
+  expenseDescription,
+  findDuplicate,
+  guessCategory,
+  merchantKey,
+  syncedAgo,
+} from "../src/lib/bank";
 
 describe("merchantKey", () => {
   test("normalizes Revolut shop names", () => {
@@ -95,5 +101,17 @@ describe("expenseDescription", () => {
         original_currency: "EUR",
       }),
     ).toBe("Spotify");
+  });
+});
+
+describe("syncedAgo", () => {
+  const now = Date.parse("2026-12-02T20:00:00Z");
+  test("reads naturally at every scale", () => {
+    expect(syncedAgo(null, now)).toBe("never synced");
+    expect(syncedAgo("2026-12-02T19:59:30Z", now)).toBe("synced just now");
+    expect(syncedAgo("2026-12-02T19:55:00Z", now)).toBe("synced 5 min ago");
+    expect(syncedAgo("2026-12-02T18:00:00Z", now)).toBe("synced 2h ago");
+    expect(syncedAgo("2026-11-29T20:00:00Z", now)).toBe("synced 3 days ago");
+    expect(syncedAgo("2026-12-01T19:00:00Z", now)).toBe("synced 1 day ago");
   });
 });

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ManageCategoriesRouteImport } from './routes/manage-categories'
 import { Route as MoneyRouteImport } from './routes/money'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SummaryRouteImport } from './routes/summary'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const MoneyRoute = MoneyRouteImport.update({
   path: '/money',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SummaryRoute = SummaryRouteImport.update({
   id: '/summary',
   path: '/summary',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/manage-categories': typeof ManageCategoriesRoute
   '/money': typeof MoneyRoute
+  '/review': typeof ReviewRoute
   '/summary': typeof SummaryRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/manage-categories': typeof ManageCategoriesRoute
   '/money': typeof MoneyRoute
+  '/review': typeof ReviewRoute
   '/summary': typeof SummaryRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,23 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/manage-categories': typeof ManageCategoriesRoute
   '/money': typeof MoneyRoute
+  '/review': typeof ReviewRoute
   '/summary': typeof SummaryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/manage-categories' | '/money' | '/summary'
+  fullPaths:
+    '/' | '/auth' | '/manage-categories' | '/money' | '/review' | '/summary'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/manage-categories' | '/money' | '/summary'
-  id: '__root__' | '/' | '/auth' | '/manage-categories' | '/money' | '/summary'
+  to: '/' | '/auth' | '/manage-categories' | '/money' | '/review' | '/summary'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/manage-categories'
+    | '/money'
+    | '/review'
+    | '/summary'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,6 +93,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ManageCategoriesRoute: typeof ManageCategoriesRoute
   MoneyRoute: typeof MoneyRoute
+  ReviewRoute: typeof ReviewRoute
   SummaryRoute: typeof SummaryRoute
 }
 
@@ -109,6 +127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoneyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/summary': {
       id: '/summary'
       path: '/summary'
@@ -124,6 +149,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ManageCategoriesRoute: ManageCategoriesRoute,
   MoneyRoute: MoneyRoute,
+  ReviewRoute: ReviewRoute,
   SummaryRoute: SummaryRoute,
 }
 export const routeTree = rootRouteImport

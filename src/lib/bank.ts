@@ -71,3 +71,15 @@ export function expenseDescription(row: {
   if (row.original_currency === "EUR") return row.counterparty;
   return `${row.counterparty} (${Number(row.original_amount).toFixed(2)} ${currencyLabel(row.original_currency)})`;
 }
+
+/** "synced 2h ago" for the sync status line. */
+export function syncedAgo(iso: string | null, now: number = Date.now()): string {
+  if (!iso) return "never synced";
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "synced just now";
+  if (minutes < 60) return `synced ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `synced ${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `synced ${days} ${days === 1 ? "day" : "days"} ago`;
+}
